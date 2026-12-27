@@ -1,0 +1,184 @@
+name: build-installers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "alrafidain-hybrid-stage2.zip"
+      - ".github/workflows/build-installers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and installed-app smoke test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundle: nsis
+          - os: ubuntu-22.04
+            bundle: deb
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify and unpack uploaded source archive
+        run: |
+          python - <<'PY'
+          import glob, hashlib, pathlib, zipfile
+          files = glob.glob("*hybrid-stage2.zip")
+          if len(files) != 1:
+              raise SystemExit(f"Expected exactly one stage2 ZIP, found: {files}")
+          archive = pathlib.Path(files[0])
+          print("Archive:", archive, "bytes:", archive.stat().st_size)
+          print("SHA256:", hashlib.sha256(archive.read_bytes()).hexdigest())
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              z.extractall("work")
+          PY
+          test -f work/alrafidain-essentials/desktop/src-tauri/Cargo.toml
+          test -f work/alrafidain-essentials/desktop/src-tauri/src/main.rs
+          test -f work/alrafidain-essentials/desktop/smoke.py
+
+      - name: Install Linux Tauri system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Bundle relocatable Python and application dependencies
+        working-directory: work/alrafidain-essentials/desktop
+        run: |
+          uv python install 3.13 --install-dir "$PWD/pyrt"
+          python - <<'PY'
+          import pathlib
+          candidates = sorted(pathlib.Path("pyrt").glob("cpython-3.13*"))
+          if not candidates:
+              raise SystemExit("uv did not install a CPython 3.13 runtime under desktop/pyrt")
+          print("Using Python runtime:", candidates[0])
+          pathlib.Path("python-home.txt").write_text(str(candidates[0].resolve()))
+          PY
+          home="$(cat python-home.txt)"
+          python stage.py "$home"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            py=src-tauri/payload/python/python.exe
+          else
+            py=src-tauri/payload/python/bin/python3
+          fi
+          test -f "$py"
+          uv pip install --python "$py" --break-system-packages -r ../requirements.txt -r ../requirements-ai.txt
+          "$py" -c "import cv2, numpy, scipy, sklearn, skimage, pydantic, onnxruntime, reportlab, starlette, uvicorn; print('bundled imports OK')"
+          uv pip freeze --python "$py" > ../../../packages.txt
+
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        working-directory: work/alrafidain-essentials/desktop
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+
+      - name: Build Linux installer
+        if: runner.os == 'Linux'
+        working-directory: work/alrafidain-essentials/desktop
+        run: npx --yes @tauri-apps/cli@2 build --bundles deb
+
+      - name: Install and launch Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: work/alrafidain-essentials/desktop
+        run: |
+          $installer = Get-ChildItem "src-tauri/target/release/bundle/nsis" -Filter "*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer was not produced" }
+          $installDir = Join-Path $env:RUNNER_TEMP "alrafidain-installed"
+          Start-Process -FilePath $installer.FullName -ArgumentList @("/S", "/D=$installDir") -Wait
+          $app = Get-ChildItem -Path $installDir -Filter "alrafidain.exe" -Recurse | Select-Object -First 1
+          if (-not $app) { throw "Installed alrafidain.exe was not found under $installDir" }
+          $env:SNOWFX_PORT = "8765"
+          Start-Process -FilePath $app.FullName -WorkingDirectory $installDir -RedirectStandardOutput "$env:RUNNER_TEMP/app.stdout.log" -RedirectStandardError "$env:RUNNER_TEMP/app.stderr.log"
+          "Installed app: $($app.FullName)" | Out-File "$env:RUNNER_TEMP/install.txt"
+
+      - name: Install and launch Linux package
+        if: runner.os == 'Linux'
+        working-directory: work/alrafidain-essentials/desktop
+        env:
+          SNOWFX_PORT: "8765"
+        run: |
+          shopt -s nullglob
+          packages=(src-tauri/target/release/bundle/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          sudo apt-get install -y "./${packages[0]}"
+          xvfb-run -a /usr/bin/alrafidain > ../../../app.log 2>&1 &
+          echo $! > ../../../app.pid
+
+      - name: Run analysis and report smoke test against installed app
+        working-directory: work/alrafidain-essentials/desktop
+        env:
+          SNOWFX_PORT: "8765"
+        run: |
+          python smoke.py 8765 2>&1 | tee ../../../smoke.txt
+
+      - name: Collect build and test artifacts
+        if: always()
+        run: |
+          mkdir -p dist
+          python - <<'PY'
+          import hashlib, pathlib, shutil
+          roots = [pathlib.Path("work/alrafidain-essentials/desktop/src-tauri/target/release/bundle"),
+                   pathlib.Path("work/alrafidain-essentials/desktop/src-tauri"),
+                   pathlib.Path(".")]
+          names = {"Cargo.lock", "packages.txt", "smoke.txt", "app.log", "install.txt",
+                   "app.stdout.log", "app.stderr.log"}
+          out = pathlib.Path("dist")
+          copied = set()
+          for root in roots:
+              if not root.exists():
+                  continue
+              for p in root.rglob("*"):
+                  if not p.is_file():
+                      continue
+                  if p.suffix.lower() in {".exe", ".deb"} or p.name in names:
+                      if p.name in names and p.name in copied:
+                          continue
+                      dest = out / p.name
+                      if dest.exists():
+                          dest = out / f"{p.parent.name}-{p.name}"
+                      shutil.copy2(p, dest)
+                      copied.add(p.name)
+          PY
+          if [ -f "$APPDATA/iq.alrafidain.essentials/backend.log" ]; then cp "$APPDATA/iq.alrafidain.essentials/backend.log" dist/backend.log; fi
+          if [ -f "$HOME/.local/share/iq.alrafidain.essentials/backend.log" ]; then cp "$HOME/.local/share/iq.alrafidain.essentials/backend.log" dist/backend.log; fi
+          python - <<'PY'
+          import hashlib, pathlib
+          out = pathlib.Path("dist")
+          files = sorted(p for p in out.iterdir() if p.is_file())
+          (out / "SHA256SUMS.txt").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in files))
+          PY
+
+      - name: Upload build and test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrafidain-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: warn
+          retention-days: 14
