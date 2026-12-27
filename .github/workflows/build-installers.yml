@@ -85,7 +85,13 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then
             py=src-tauri/payload/python/python.exe
           else
-            py=src-tauri/payload/python/bin/python3
+            # uv's standalone CPython is named python3.13 on Linux (not python3).
+            py=src-tauri/payload/python/bin/python3.13
+            if [ ! -x "$py" ]; then
+              echo "Bundled Python executable not found; contents of bin/:"
+              ls -la src-tauri/payload/python/bin || true
+              exit 1
+            fi
           fi
           test -f "$py"
           uv pip install --python "$py" --break-system-packages -r ../requirements.txt -r ../requirements-ai.txt
