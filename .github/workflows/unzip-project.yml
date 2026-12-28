@@ -1,0 +1,54 @@
+name: Unzip Al-Rafidain project
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "alrafidain-hybrid-stage2.zip"
+      - ".github/workflows/unzip-project.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archive = Path("alrafidain-hybrid-stage2.zip")
+          output = Path("unzipped-project")
+          output.mkdir(exist_ok=True)
+
+          with ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              root = output.resolve()
+              for item in z.infolist():
+                  target = (output / item.filename).resolve()
+                  if target != root and root not in target.parents:
+                      raise SystemExit(f"Unsafe ZIP path: {item.filename}")
+              z.extractall(output)
+
+          print(f"Extracted {archive} into {output}")
+          for p in sorted(output.rglob("*")):
+              if p.is_file():
+                  print(p)
+          PY
+
+      - name: Upload extracted project
+        uses: actions/upload-artifact@v4
+        with:
+          name: alrafidain-unzipped-project
+          path: unzipped-project/
+          if-no-files-found: error
+          retention-days: 14
