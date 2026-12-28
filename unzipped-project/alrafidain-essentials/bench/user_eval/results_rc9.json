@@ -1,0 +1,276 @@
+{
+ "images": 4,
+ "note": "Counts only; no rate or accuracy claim. 'not_flagged_negative' is not a clearance.",
+ "by_category": {
+  "ai_generated": {
+   "TP": 1,
+   "FP": 0,
+   "FN": 0,
+   "not_flagged_negative": 3
+  },
+  "ai_edited": {
+   "TP": 0,
+   "FP": 0,
+   "FN": 2,
+   "not_flagged_negative": 2
+  },
+  "forgery": {
+   "TP": 0,
+   "FP": 1,
+   "FN": 0,
+   "not_flagged_negative": 0
+  },
+  "editing": {
+   "TP": 0,
+   "FP": 1,
+   "FN": 0,
+   "not_flagged_negative": 0
+  }
+ },
+ "by_device": {
+  "iPad": {
+   "ai_generated": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 1
+   },
+   "ai_edited": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 1
+   },
+   "forgery": {
+    "TP": 0,
+    "FP": 1,
+    "FN": 0,
+    "not_flagged_negative": 0
+   },
+   "editing": {
+    "TP": 0,
+    "FP": 1,
+    "FN": 0,
+    "not_flagged_negative": 0
+   }
+  },
+  "unrecorded": {
+   "ai_generated": {
+    "TP": 1,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 2
+   },
+   "ai_edited": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 2,
+    "not_flagged_negative": 1
+   },
+   "forgery": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 0
+   },
+   "editing": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 0
+   }
+  }
+ },
+ "by_tool": {
+  "Google generative AI": {
+   "ai_generated": {
+    "TP": 1,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 2
+   },
+   "ai_edited": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 2,
+    "not_flagged_negative": 1
+   },
+   "forgery": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 0
+   },
+   "editing": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 0
+   }
+  },
+  "unrecorded": {
+   "ai_generated": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 1
+   },
+   "ai_edited": {
+    "TP": 0,
+    "FP": 0,
+    "FN": 0,
+    "not_flagged_negative": 1
+   },
+   "forgery": {
+    "TP": 0,
+    "FP": 1,
+    "FN": 0,
+    "not_flagged_negative": 0
+   },
+   "editing": {
+    "TP": 0,
+    "FP": 1,
+    "FN": 0,
+    "not_flagged_negative": 0
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "floor_with_cup",
+   "sha256": "1ff24cd8931b0310a11c2ab83db281b11452fd4b52c000a994501eae652ff549",
+   "ground_truth": "original",
+   "label_source": "user",
+   "device": "iPad",
+   "tool": "",
+   "group": "floor",
+   "split": "dev",
+   "failed_engines": [],
+   "categories": {
+    "forgery": {
+     "outcome": "detected",
+     "flagged": [
+      "splicing"
+     ]
+    },
+    "editing": {
+     "outcome": "detected",
+     "flagged": [
+      "noise_residual",
+      "pixel_stats"
+     ]
+    },
+    "ai_generated": {
+     "outcome": "inconclusive",
+     "flagged": []
+    },
+    "ai_edited": {
+     "outcome": "insufficient",
+     "flagged": []
+    }
+   }
+  },
+  {
+   "id": "floor_cup_removed",
+   "sha256": "38d241aa6f7029684525a9b85695e8ffac90745fe01a9a8d67236cabdc51af9f",
+   "ground_truth": "ai_edited",
+   "label_source": "user",
+   "device": "",
+   "tool": "Google generative AI",
+   "group": "floor",
+   "split": "dev",
+   "failed_engines": [],
+   "categories": {
+    "forgery": {
+     "outcome": "inconclusive",
+     "flagged": []
+    },
+    "editing": {
+     "outcome": "detected",
+     "flagged": [
+      "resampling",
+      "pixel_stats"
+     ]
+    },
+    "ai_generated": {
+     "outcome": "declared_unknown",
+     "flagged": []
+    },
+    "ai_edited": {
+     "outcome": "declared_unknown",
+     "flagged": []
+    }
+   }
+  },
+  {
+   "id": "girl_waterfall",
+   "sha256": "5c18a7c75ad2e1682ff0395f6680a2064924994d2f02dd3fbbfd08863024fe36",
+   "ground_truth": "ai_edited",
+   "label_source": "user",
+   "device": "",
+   "tool": "Google generative AI",
+   "group": "girl",
+   "split": "dev",
+   "failed_engines": [],
+   "categories": {
+    "forgery": {
+     "outcome": "detected",
+     "flagged": [
+      "splicing"
+     ]
+    },
+    "editing": {
+     "outcome": "detected",
+     "flagged": [
+      "noise_residual",
+      "pixel_stats"
+     ]
+    },
+    "ai_generated": {
+     "outcome": "declared_unknown",
+     "flagged": []
+    },
+    "ai_edited": {
+     "outcome": "declared_unknown",
+     "flagged": []
+    }
+   }
+  },
+  {
+   "id": "hiker_forest",
+   "sha256": "bcffdf405bbd48f3baa250a332cedcb2f1dafc05a9f34ee45fb2c08a6bef6e99",
+   "ground_truth": "ai_generated",
+   "label_source": "user",
+   "device": "",
+   "tool": "Google generative AI",
+   "group": "hiker",
+   "split": "dev",
+   "failed_engines": [],
+   "categories": {
+    "forgery": {
+     "outcome": "detected",
+     "flagged": [
+      "splicing"
+     ]
+    },
+    "editing": {
+     "outcome": "detected",
+     "flagged": [
+      "noise_residual",
+      "pixel_stats"
+     ]
+    },
+    "ai_generated": {
+     "outcome": "detected",
+     "flagged": [
+      "raiw_source"
+     ]
+    },
+    "ai_edited": {
+     "outcome": "declared_unknown",
+     "flagged": []
+    }
+   }
+  }
+ ]
+}

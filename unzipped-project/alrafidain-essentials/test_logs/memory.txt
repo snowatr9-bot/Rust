@@ -1,0 +1,5 @@
+available MB: 3387
+6 MP with 300 MB limit: failed 0.7158s peak=None IsolationError: Out of memory: the analysis exceeded its memory limit and was stopped. No result was produced; this says nothing about the image. Memory limit: 300 MB. Free memory or set SNOWFX_ENGINE_MEMORY_MB.
+6 MP: completed 5.432s peak=1487.4 
+12 MP: failed 2.7891s peak=None IsolationError: Out of memory: the analysis exceeded its memory limit and was stopped. No result was produced; this says nothing about the image. Memory limit: 2724 MB. Free memory or set SNOWFX_ENGINE_MEMORY_MB.
+24 MP: failed 4.0088s peak=None IsolationError: Out of memory: the analysis exceeded its memory limit and was stopped. No result was produced; this says nothing about the image. Memory limit: 2965 MB. Free memory or set SNOWFX_ENGINE_MEMORY_MB.

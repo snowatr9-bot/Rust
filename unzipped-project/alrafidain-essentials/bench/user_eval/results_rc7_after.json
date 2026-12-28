@@ -1,0 +1,114 @@
+[
+ {
+  "id": "floor_with_cup",
+  "truth": "original",
+  "failed_engines": [],
+  "categories": {
+   "forgery": {
+    "outcome": "detected",
+    "flagged": [
+     "splicing"
+    ]
+   },
+   "editing": {
+    "outcome": "detected",
+    "flagged": [
+     "noise_residual",
+     "pixel_stats"
+    ]
+   },
+   "ai_generated": {
+    "outcome": "inconclusive",
+    "flagged": []
+   },
+   "ai_edited": {
+    "outcome": "insufficient",
+    "flagged": []
+   }
+  }
+ },
+ {
+  "id": "floor_cup_removed",
+  "truth": "ai_edited",
+  "failed_engines": [],
+  "categories": {
+   "forgery": {
+    "outcome": "inconclusive",
+    "flagged": []
+   },
+   "editing": {
+    "outcome": "detected",
+    "flagged": [
+     "resampling",
+     "pixel_stats"
+    ]
+   },
+   "ai_generated": {
+    "outcome": "declared_unknown",
+    "flagged": []
+   },
+   "ai_edited": {
+    "outcome": "declared_unknown",
+    "flagged": []
+   }
+  }
+ },
+ {
+  "id": "girl_waterfall",
+  "truth": "ai_edited",
+  "failed_engines": [],
+  "categories": {
+   "forgery": {
+    "outcome": "detected",
+    "flagged": [
+     "splicing"
+    ]
+   },
+   "editing": {
+    "outcome": "detected",
+    "flagged": [
+     "noise_residual",
+     "pixel_stats"
+    ]
+   },
+   "ai_generated": {
+    "outcome": "declared_unknown",
+    "flagged": []
+   },
+   "ai_edited": {
+    "outcome": "declared_unknown",
+    "flagged": []
+   }
+  }
+ },
+ {
+  "id": "hiker_forest",
+  "truth": "ai_generated",
+  "failed_engines": [],
+  "categories": {
+   "forgery": {
+    "outcome": "detected",
+    "flagged": [
+     "splicing"
+    ]
+   },
+   "editing": {
+    "outcome": "detected",
+    "flagged": [
+     "noise_residual",
+     "pixel_stats"
+    ]
+   },
+   "ai_generated": {
+    "outcome": "detected",
+    "flagged": [
+     "raiw_source"
+    ]
+   },
+   "ai_edited": {
+    "outcome": "declared_unknown",
+    "flagged": []
+   }
+  }
+ }
+]

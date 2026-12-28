@@ -1,0 +1,2 @@
+# Optional: needed only to run the RAIW model
+onnxruntime==1.31.0
