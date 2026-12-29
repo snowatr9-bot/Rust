@@ -1,6 +1,0 @@
-id,sha256,ground_truth,label_source,device,tool,group,split
-brightness,e17b65c223c27514784bf7a02b91f4fed7218a9f5720f2650c4e7c15325fcb3e,edited,script,iPad,Pillow,floor,dev
-resized,2b97473167fc4d637562ce71b15ef81cc816b2ebb955ac99d6f1f22a0dabe4c1,edited,script,iPad,Pillow,floor,dev
-cropped,86e2e05ff881b2f36c5bbe1445132cc0077daf8235eb0c5b86ee8c1ce0fd88ec,edited,script,iPad,Pillow,floor,dev
-resaved,bbebbaa803a2ead7a5a619830ec8b4c97a50ccd225fde08b2a5a1133762759b3,edited,script,iPad,Pillow,floor,dev
-cloned_patch,0f1d24256a126ed38a1a0533264554afa87e4501ccb2483f1400c7d2ea475055,manipulated,script,iPad,Pillow,floor,dev

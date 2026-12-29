@@ -1,5 +1,0 @@
-id,sha256,ground_truth,label_source,device,tool,group,split
-floor_with_cup,1ff24cd8931b0310a11c2ab83db281b11452fd4b52c000a994501eae652ff549,original,user,iPad,,floor,dev
-floor_cup_removed,38d241aa6f7029684525a9b85695e8ffac90745fe01a9a8d67236cabdc51af9f,ai_edited,user,,Google generative AI,floor,dev
-girl_waterfall,5c18a7c75ad2e1682ff0395f6680a2064924994d2f02dd3fbbfd08863024fe36,ai_edited,user,,Google generative AI,girl,dev
-hiker_forest,bcffdf405bbd48f3baa250a332cedcb2f1dafc05a9f34ee45fb2c08a6bef6e99,ai_generated,user,,Google generative AI,hiker,dev
