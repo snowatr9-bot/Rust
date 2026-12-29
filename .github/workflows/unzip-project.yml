@@ -1,11 +1,11 @@
-name: Unzip Al-Rafidain project
+name: Unzip alrafidain-hybrid-public.zip
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "alrafidain-hybrid-stage2.zip"
+      - "alrafidain-hybrid-public.zip"
       - ".github/workflows/unzip-project.yml"
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile
 
-          archive = Path("alrafidain-hybrid-stage2.zip")
+          archive = Path("alrafidain-hybrid-public.zip")
           output = Path("unzipped-project")
           output.mkdir(exist_ok=True)
 
