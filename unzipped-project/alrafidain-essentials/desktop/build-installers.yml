@@ -1,0 +1,110 @@
+# Copy to .github/workflows/build-installers.yml. The repository root holds alrafidain-hybrid-stage2.zip.
+name: build-installers
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish release v1.0.0 if everything passes
+        type: boolean
+        default: false
+  push:
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: python -c "import zipfile,glob; zipfile.ZipFile(sorted(glob.glob('*hybrid*.zip'))[-1]).extractall('work')"
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v5
+      - name: Bundle Python and dependencies
+        working-directory: work/alrafidain-essentials/desktop
+        run: |
+          uv python install 3.13 --install-dir "$PWD/pyrt"
+          home=$(find pyrt -maxdepth 1 -type d -name 'cpython-3.13*' | head -1)
+          python stage.py "$home"
+          if [ "$RUNNER_OS" = Windows ]; then py=src-tauri/payload/python/python.exe; else py=src-tauri/payload/python/bin/python3; fi
+          uv pip install --python "$py" --break-system-packages -r ../requirements.txt -r ../requirements-ai.txt
+          "$py" -c "import cv2, numpy, scipy, sklearn, skimage, pydantic, onnxruntime; print('bundled imports OK')"
+      - name: RAIW weights (used for testing only, never packaged)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/w.npz" https://github.com/wiltodelta/raiw-source-classify/releases/download/v12/multi-provider-source-v12.npz &&
+          echo "ea7cae972b4bd300653692a9a2ace5a88e6bd896a473c2424bf70cfdf2d53a77  $RUNNER_TEMP/w.npz" | sha256sum -c - &&
+          echo "WEIGHTS=$RUNNER_TEMP/w.npz" >> "$GITHUB_ENV" || echo "weights unavailable"
+      - name: Build installer
+        working-directory: work/alrafidain-essentials/desktop
+        run: npx --yes @tauri-apps/cli@2 build --bundles ${{ runner.os == 'Windows' && 'nsis' || 'deb' }}
+      - name: Install
+        working-directory: work/alrafidain-essentials/desktop
+        run: |
+          out=src-tauri/target/release/bundle
+          if [ "$RUNNER_OS" = Windows ]; then
+            cmd //c "$(cygpath -w "$(ls $out/nsis/*.exe)") /S"
+            app=$(find "$(cygpath "$LOCALAPPDATA")" -maxdepth 2 -name alrafidain.exe | head -1)
+          else
+            sudo apt-get install -y ./$out/deb/*.deb
+            app=/usr/bin/alrafidain
+          fi
+          test -n "$app" && echo "APP=$app" >> "$GITHUB_ENV"
+      - name: Installed app (launch, analyse, close, reopen, RAIW)
+        working-directory: work/alrafidain-essentials/desktop
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          run="python lifecycle.py"
+          if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a python3 lifecycle.py"; fi
+          $run "$APP" "${WEIGHTS:-}" 2>&1 | tee "$GITHUB_WORKSPACE/dist/installed-app-${RUNNER_OS}.txt"
+          grep -q "RAIW ran the model" "$GITHUB_WORKSPACE/dist/installed-app-${RUNNER_OS}.txt"
+      - name: Automated test suite (real dependencies)
+        working-directory: work/alrafidain-essentials
+        run: |
+          uv venv --python 3.13 .venv
+          if [ "$RUNNER_OS" = Windows ]; then py=.venv/Scripts/python.exe; else py=.venv/bin/python; fi
+          uv pip install --python "$py" -r requirements.txt -r requirements-ai.txt -r requirements-dev.txt
+          SNOWFX_RAIW_TEST_WEIGHTS="${WEIGHTS:-}" "$py" -m pytest -q -rs -p no:cacheprovider 2>&1 | tee "$GITHUB_WORKSPACE/dist/pytest-${RUNNER_OS}.txt"
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p dist
+          cp work/alrafidain-essentials/desktop/src-tauri/target/release/bundle/*/*.{exe,deb} dist/ 2>/dev/null || true
+          cp "$APPDATA/iq.alrafidain.essentials/"*.log "$HOME/.local/share/iq.alrafidain.essentials/"*.log dist/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alrafidain-${{ matrix.os }}
+          path: dist
+  release:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: got
+          merge-multiple: true
+      - name: Publish v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c "import zipfile,glob; zipfile.ZipFile(sorted(glob.glob('*hybrid*.zip'))[-1]).extractall('work')"
+          cd got && sha256sum *.exe *.deb > SHA256SUMS.txt
+          gh release create v1.0.0 *.exe *.deb *.txt --repo "$GITHUB_REPOSITORY" --title "Al-Rafidain Essentials 1.0.0" \
+            --notes-file ../work/alrafidain-essentials/desktop/RELEASE_NOTES.md

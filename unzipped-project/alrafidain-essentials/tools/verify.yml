@@ -1,0 +1,48 @@
+# Copy to .github/workflows/verify.yml in a repository that holds the project zip at its root.
+name: verify
+on: [push, workflow_dispatch]
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Unpack project
+        run: python -c "import zipfile,glob; zipfile.ZipFile(sorted(glob.glob('*.zip'))[-1]).extractall('work')"
+      - name: INSTALL.bat
+        if: runner.os == 'Windows'
+        working-directory: work/alrafidain-essentials
+        shell: cmd
+        run: call INSTALL.bat
+      - name: Install on Linux
+        if: runner.os == 'Linux'
+        working-directory: work/alrafidain-essentials
+        run: python -m venv venv && venv/bin/pip install -r requirements.txt
+      - name: Tests and memory check
+        working-directory: work/alrafidain-essentials
+        run: |
+          PY=venv/bin/python; [ -f venv/Scripts/python.exe ] && PY=venv/Scripts/python.exe
+          mkdir -p ../results
+          $PY -m pip install -r requirements-dev.txt
+          $PY -m pip freeze > ../results/packages.txt
+          rc=0
+          $PY -m pytest -q -p no:cacheprovider 2>&1 | tee ../results/test-results.txt || rc=1
+          $PY tools/ci_memory.py 2>&1 | tee ../results/memory.txt || rc=1
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.os }}
+          path: work/results

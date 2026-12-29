@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+snowfx-data/
+bench/results/data/
+desktop/src-tauri/payload/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

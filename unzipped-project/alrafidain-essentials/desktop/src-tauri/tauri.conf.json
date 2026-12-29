@@ -1,0 +1,13 @@
+{
+  "productName": "Al-Rafidain Essentials",
+  "version": "1.0.0",
+  "identifier": "iq.alrafidain.essentials",
+  "build": { "frontendDist": "../splash" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": {
+    "active": true,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico", "icons/icon.png"],
+    "resources": { "payload/": "payload/" },
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

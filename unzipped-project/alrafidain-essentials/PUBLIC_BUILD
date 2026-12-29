@@ -1,0 +1,7 @@
+tests/test_fusion_engine.py::test_scores_small_image
+tests/test_ml_disclosure.py::test_model_card_hashes_are_the_real_file_hashes_and_models_unchanged
+tests/test_ops.py::test_real_models_ok
+tests/test_sklearn_pin.py::test_pin_installed_version_and_pickles_all_agree
+tests/test_sklearn_pin.py::test_models_load_and_score_with_warnings_as_errors
+tests/test_sklearn_pin.py::test_other_sklearn_version_is_refused
+tests/test_sklearn_pin.py::test_explicit_override_runs_but_reports_the_mismatch
